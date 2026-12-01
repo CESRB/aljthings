@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Check, MapPin, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import { fulfillmentLabel, type Listing } from "@/lib/catalog";
+import { loadCommerceCatalog } from "@/lib/commerce";
 import { contentImage, contentProductToListing, contentText, loadContent } from "@/lib/content";
 
 export default function ProductPage() {
@@ -14,11 +15,10 @@ export default function ProductPage() {
   useEffect(() => {
     const controller = new AbortController();
     const slug = new URL(window.location.href).searchParams.get("slug");
-    loadContent(controller.signal)
-      .then((snapshot) => {
+    Promise.all([loadContent(controller.signal), loadCommerceCatalog(controller.signal)])
+      .then(([snapshot, products]) => {
         setContent(snapshot.content || {});
-        const listing = (snapshot.storefront?.products || [])
-          .filter((product) => product.availability !== "hidden")
+        const listing = products
           .map(contentProductToListing)
           .find((candidate) => candidate.slug === slug);
         setItem(listing || null);

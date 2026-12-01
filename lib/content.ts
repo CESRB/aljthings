@@ -46,7 +46,6 @@ export type GalleryItem = {
 
 export type ContentSnapshot = {
   content: Record<string, unknown>;
-  storefront?: { products?: ContentProduct[] };
   collections?: ContentCollection[];
   blog?: ContentPost[];
 };
@@ -75,11 +74,10 @@ export function contentImage(
 
 export async function loadContent(
   signal?: AbortSignal,
-  cache: RequestCache = "no-store",
 ): Promise<ContentSnapshot> {
   const response = await fetch(
     `${CONTENT_ORIGIN}/public/v1/sites/${CONTENT_SITE}/snapshot?frontend=2&catalog_revision=20260930`,
-    { cache, signal },
+    { cache: "no-store", signal },
   );
   if (!response.ok) throw new Error(`content_${response.status}`);
   return response.json() as Promise<ContentSnapshot>;
