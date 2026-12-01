@@ -20,7 +20,7 @@ import {
   type ContentPost,
   type GalleryItem,
 } from "@/lib/content";
-import { addCommerceItem, removeCommerceItem } from "@/lib/commerce";
+import { addCommerceItem, loadCommerceCatalog, removeCommerceItem } from "@/lib/commerce";
 import {
   fulfillmentLabel,
   type Listing,
@@ -87,13 +87,15 @@ export default function Home() {
   useEffect(() => {
     const controller = new AbortController();
     const requestedAdd = new URL(window.location.href).searchParams.get("add");
-    loadContent(controller.signal)
-      .then((snapshot) => {
+    Promise.all([loadContent(controller.signal), loadCommerceCatalog(controller.signal).catch((error) => {
+      if (error?.name === "AbortError") throw error;
+      return null;
+    })])
+      .then(([snapshot, products]) => {
         setContent(snapshot.content || {});
         setCollections(snapshot.collections || []);
         setPosts(snapshot.blog || []);
-        const products=(snapshot.storefront?.products || []).filter((item) => item.availability !== "hidden");
-        const resolvedItems = products.map(contentProductToListing);
+        const resolvedItems = (products || []).map(contentProductToListing);
         setItems(resolvedItems);
         const requestedItem = requestedAdd ? resolvedItems.find((candidate) => String(candidate.id) === requestedAdd || candidate.slug === requestedAdd) : undefined;
         if (requestedItem) {
@@ -107,7 +109,7 @@ export default function Home() {
             setOpen(true);
           }
         }
-        setContentState("ready");
+        setContentState(products ? "ready" : "error");
       })
       .catch((error) => {
         if (error?.name !== "AbortError") setContentState("error");

@@ -1,6 +1,19 @@
 import type { Listing } from "@/lib/catalog";
+import type { ContentProduct } from "@/lib/content";
 
 const API = "/_cesrb/commerce";
+
+export async function loadCommerceCatalog(signal?: AbortSignal): Promise<ContentProduct[]> {
+  const response = await fetch(`${API}/catalog`, { cache: "no-store", signal });
+  if (response.status === 404) return [];
+  if (!response.ok) throw new Error(`catalog_${response.status}`);
+  const payload = await response.json() as { products: ContentProduct[] };
+  const products = new Map<string, ContentProduct>();
+  for (const product of payload.products) {
+    if (!products.has(product.id)) products.set(product.id, product);
+  }
+  return [...products.values()];
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API}${path}`, {
